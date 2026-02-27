@@ -1,0 +1,46 @@
+name: UI Tests (Headless)
+
+on:
+  # Allows you to run this workflow manually from the GitHub Actions tab
+  workflow_dispatch:
+
+  # Optional: run UI tests on every push (can be slower)
+  # push:
+  # pull_request:
+
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      # Chrome is already available on ubuntu-latest runners.
+      # We run headless=true so it works in CI.
+      - name: Run UI tests (headless)
+        run: mvn -q test -Dsuite=ui -Dheadless=true
+
+      # Upload TestNG / Maven reports
+      - name: Upload Surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-surefire-reports
+          path: target/surefire-reports
+
+      # Upload screenshots if any were captured (helpful for failures)
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: target/screenshots
+          if-no-files-found: ignore
